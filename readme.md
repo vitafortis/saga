@@ -5,10 +5,12 @@
 Self-hosted paste and file sharing for moving things between your own devices. Every paste or file gets a short numeric code, so you can open it on another device by typing the code, scanning the QR code or following the link:
 
 ```
-https://data.armgrp.dev/paste/12345678
-https://data.armgrp.dev/file/87654321
-https://data.armgrp.dev/12345678   → redirects to the paste or file
+https://share.example.com/paste/12345678
+https://share.example.com/file/87654321
+https://share.example.com/12345678   → redirects to the paste or file
 ```
+
+![Saga: share text or files](docs/screenshots/overview.png)
 
 - **Pastes**: plain text with line numbers, wrapping, copy, raw view and download.
 - **Files**: drag and drop, paste from the clipboard (screenshots), or browse; several at once, with upload progress. Images, video and audio preview in the page. Uploads stream to disk, so large files don't use much memory.
@@ -23,6 +25,17 @@ https://data.armgrp.dev/12345678   → redirects to the paste or file
 - **Light and dark** themes, built on the same design system as our other apps.
 
 Saga can sit behind your SSO with no sign-in of its own, or use a password of its own for sharing. Anyone who can reach Saga and has a code can open that item, so treat codes like the links they are. Lookups of codes that don't exist are rate-limited per IP (30 per 10 minutes), which makes guessing codes impractical.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Recent: everything shared, with search and filters](docs/screenshots/recent.png) | ![A collection: dotfiles with target paths, installed with one command](docs/screenshots/collection.png) |
+| **Recent**, in the light theme: search, Text/Files filters, open-once and encrypted items. | **A collection**: files with their target paths and modes, and the one command that sets up a machine. |
+| ![A paste with line numbers](docs/screenshots/paste.png) | ![An image previewed in the page](docs/screenshots/file.png) |
+| **A paste**, with copy, raw view, download, link and QR code. | **A file**, with images, video and audio previewed in the page. |
+
+<p align="center"><img src="docs/screenshots/phone.png" width="300" alt="A paste on a phone"></p>
 
 ## Running it
 
@@ -40,7 +53,7 @@ Then open `http://<host>:3040`. To build from a checkout instead of pulling the 
 
 ### Behind a reverse proxy
 
-Point your proxy at port 3040 (or put Saga on the proxy's Docker network and use port 3000). Saga builds share links from `X-Forwarded-Proto` and `X-Forwarded-Host`; to pin the address instead, set `ORIGIN=https://data.armgrp.dev`. Set `ADDRESS_HEADER=X-Forwarded-For` so rate limits see real client IPs rather than the proxy's. If the proxy limits request sizes (nginx defaults to 1 MB), raise that limit to at least `SAGA_MAX_FILE_MB`.
+Point your proxy at port 3040 (or put Saga on the proxy's Docker network and use port 3000). Saga builds share links from `X-Forwarded-Proto` and `X-Forwarded-Host`; to pin the address instead, set `ORIGIN=https://share.example.com`. Set `ADDRESS_HEADER=X-Forwarded-For` so rate limits see real client IPs rather than the proxy's. If the proxy limits request sizes (nginx defaults to 1 MB), raise that limit to at least `SAGA_MAX_FILE_MB`.
 
 ### Behind SSO (Pangolin and friends)
 
@@ -64,7 +77,7 @@ Don't bypass `/api/` as a whole: the web app's own API has no auth of its own be
 | `SAGA_CODE_LENGTH` | `8` | Digits in new codes (6–12). |
 | `SAGA_SECRET` | random, in `/data/secret.key` | Signs session cookies. Changing `SAGA_PASSWORD` also signs everyone out. |
 | `SAGA_DATA_DIR` | `/data` | SQLite database, uploaded files, session key. |
-| `ORIGIN` | unset | Public address, e.g. `https://data.armgrp.dev`. |
+| `ORIGIN` | unset | Public address, e.g. `https://share.example.com`. |
 | `SAGA_BACKUP_DIR` | unset | NAS folder for snapshots and saved copies (`/backups` in `compose.yaml`). Unset: backups are off. |
 | `SAGA_BACKUP_HOURS` | `24` | Hours between snapshots; `0` for only when you click *Back up now*. |
 | `SAGA_BACKUP_KEEP` | `14` | Snapshots kept; older ones are deleted. |
@@ -81,7 +94,7 @@ sagacp --install 12345678 --dry-run    # preview
 sagacp --install 12345678 --root       # /etc and other system paths
 ```
 
-Without `sagacp`: `curl -fsSL -H "Authorization: Bearer $KEY" https://data.armgrp.dev/api/v1/collections/12345678/install.sh | sh`.
+Without `sagacp`: `curl -fsSL -H "Authorization: Bearer $KEY" https://share.example.com/api/v1/collections/12345678/install.sh | sh`.
 
 The script is plain POSIX `sh` with the files embedded, so it needs only `base64`, `mktemp` and `cmp` (Linux, BusyBox and macOS all have them). It creates folders, sets modes, leaves identical files alone and keeps any file it replaces as `<file>.saga-bak`. Under `sudo`, `~` means root's home. Files without a target path aren't installed, but they're in the `.tar.gz` download along with everything else.
 
@@ -164,9 +177,9 @@ Every route here takes `Authorization: Bearer <key>` (or `X-Api-Key`). Created i
 
 ```sh
 H="Authorization: Bearer $(cat ~/.config/saga/token)"
-curl -sH "$H" --data-binary @notes.txt 'https://data.armgrp.dev/api/v1/pastes?title=notes&expiry=1h'
-curl -sH "$H" -T backup.tar.gz 'https://data.armgrp.dev/api/v1/files/?expiry=7d&burn=1'
-curl -sH "$H" https://data.armgrp.dev/api/v1/paste/12345678/raw
+curl -sH "$H" --data-binary @notes.txt 'https://share.example.com/api/v1/pastes?title=notes&expiry=1h'
+curl -sH "$H" -T backup.tar.gz 'https://share.example.com/api/v1/files/?expiry=7d&burn=1'
+curl -sH "$H" https://share.example.com/api/v1/paste/12345678/raw
 ```
 
 | Route | |
